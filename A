@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tasks">
+<meta name="theme-color" content="#080B12">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23080B12'/><text x='50' y='62' text-anchor='middle' font-size='50'>📋</text></svg>">
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiVGFzayBNYW5hZ2VyIiwic2hvcnRfbmFtZSI6IlRhc2tzIiwic3RhcnRfdXJsIjoiLiIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiMwODBCMTIiLCJ0aGVtZV9jb2xvciI6IiMwODBCMTIifQ==">
+<title>Task Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080B12;--card:rgba(255,255,255,0.025);--border:rgba(255,255,255,0.06);
+  --text:#E2E8F0;--muted:#64748B;--dim:#475569;--dark:#334155;
+  --blue:#6C8EFF;--purple:#A78BFA;--green:#3ECFA0;--yellow:#FFCB47;
+  --orange:#FF8C42;--red:#FF3B5C;--pink:#F472B6;--sky:#38BDF8;--gray:#94A3B8;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif;min-height:100vh;min-height:100dvh;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;}
+.container{max-width:900px;margin:0 auto;padding:20px 16px;padding-top:env(safe-area-inset-top,20px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 80px);}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;}
+input,textarea,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px;font-family:inherit;outline:none;-webkit-appearance:none;}
+input:focus,textarea:focus{border-color:rgba(108,142,255,0.3);}
+textarea{resize:vertical;}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+
+/* Bottom nav */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(8,11,18,0.95);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;padding:8px 0;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:100;}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;background:none;border:none;color:var(--muted);font-size:10px;transition:color 0.2s;}
+.nav-btn.active{color:var(--blue);}
+.nav-icon{font-size:20px;}
+
+/* Header */
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+.header h1{font-size:20px;font-weight:700;color:#F1F5F9;}
+.header .date{font-size:11px;color:var(--dim);font-family:'JetBrains Mono',monospace;margin-top:2px;}
+.btn-add{width:40px;height:40px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:22px;font-weight:300;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(108,142,255,0.25);}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px;}
+.stat{text-align:center;padding:12px 8px;}
+.stat .val{font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1;}
+.stat .lbl{font-size:9px;color:var(--dim);margin-top:4px;text-transform:uppercase;letter-spacing:0.5px;}
+
+/* Filters */
+.filters{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px;}
+.filters::-webkit-scrollbar{display:none;}
+.filter-btn{padding:6px 14px;border-radius:16px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:11px;white-space:nowrap;flex-shrink:0;}
+.filter-btn.active{border-color:rgba(108,142,255,0.3);background:rgba(108,142,255,0.1);color:var(--blue);}
+.search{margin-bottom:10px;font-size:14px;}
+
+/* Task */
+.task-item{padding:12px 14px;margin-bottom:6px;border-left:3px solid;transition:opacity 0.2s;}
+.task-item.is-done{opacity:0.45;}
+.task-row{display:flex;gap:12px;align-items:flex-start;}
+.status-btn{width:24px;height:24px;border-radius:7px;flex-shrink:0;border-width:2px;border-style:solid;background:transparent;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;}
+.task-title{font-size:14px;font-weight:500;color:#F1F5F9;}
+.task-title.done-text{text-decoration:line-through;color:var(--dim);}
+.task-desc{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.5;}
+.task-tags{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;}
+.tag{font-size:9px;padding:3px 8px;border-radius:6px;}
+.task-actions{display:flex;gap:2px;flex-shrink:0;}
+.task-actions button{background:none;border:none;font-size:14px;padding:4px;opacity:0.3;}
+
+/* Subtasks */
+.subtasks{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.04);margin-left:36px;}
+.sub-item{display:flex;gap:8px;align-items:center;margin-bottom:5px;}
+.sub-btn{width:16px;height:16px;border-radius:4px;border-width:1.5px;border-style:solid;background:transparent;display:flex;align-items:center;justify-content:center;font-size:9px;cursor:pointer;flex-shrink:0;}
+.sub-text{font-size:12px;color:var(--gray);}
+.sub-text.sub-done{color:var(--dim);text-decoration:line-through;}
+
+/* Form */
+.form-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:200;display:flex;align-items:flex-end;justify-content:center;}
+.form-sheet{background:#0C1018;border-radius:20px 20px 0 0;width:100%;max-width:900px;max-height:90vh;overflow-y:auto;padding:24px 20px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));}
+.form-handle{width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,0.15);margin:0 auto 18px;}
+.form-title{font-size:17px;font-weight:600;margin-bottom:16px;}
+.form-label{font-size:10px;color:var(--muted);margin-top:14px;margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;}
+.prio-btns,.cat-btns{display:flex;gap:6px;flex-wrap:wrap;}
+.prio-btn{flex:1;padding:9px 0;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;min-width:70px;}
+.cat-btn{padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:11px;}
+.form-actions{display:flex;gap:8px;margin-top:18px;}
+.btn-primary{padding:12px 28px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:14px;font-weight:600;flex:1;}
+.btn-cancel{padding:12px 28px;border-radius:12px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:14px;flex:1;}
+
+/* Calendar */
+.cal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.cal-nav{background:none;border:none;color:var(--blue);font-size:20px;padding:8px 12px;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;}
+.cal-day-label{font-size:10px;color:var(--dim);padding:4px;font-weight:600;}
+.cal-day{padding:6px;border-radius:10px;min-height:44px;cursor:pointer;border:1px solid transparent;-webkit-tap-highlight-color:transparent;}
+.cal-day.today{background:rgba(108,142,255,0.06);border-color:rgba(108,142,255,0.2);}
+.cal-day.selected{background:rgba(108,142,255,0.12);}
+.cal-day-num{font-size:13px;color:var(--gray);}
+.cal-day.today .cal-day-num{color:var(--blue);font-weight:700;}
+.cal-dots{display:flex;justify-content:center;gap:2px;margin-top:3px;}
+.cal-dot{width:5px;height:5px;border-radius:50%;}
+
+/* Notes */
+.notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;}
+.note-card{border-top:3px solid;}
+.note-title{font-size:14px;font-weight:600;}
+.note-content{font-size:12px;color:var(--gray);line-height:1.7;white-space:pre-wrap;margin-top:8px;}
+.note-date{font-size:9px;color:var(--dark);margin-top:10px;font-family:'JetBrains Mono',monospace;}
+.color-dots{display:flex;gap:8px;margin-top:12px;}
+.color-dot{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2.5px solid transparent;transition:all 0.2s;}
+.color-dot.active{border-color:#F1F5F9;transform:scale(1.15);}
+
+.add-btn{width:100%;padding:14px;border:2px dashed rgba(108,142,255,0.15);border-radius:12px;background:transparent;color:var(--blue);font-size:13px;margin-bottom:14px;}
+.empty{text-align:center;padding:50px 20px;color:var(--dark);}
+.empty .icon{font-size:36px;}
+.empty .msg{font-size:14px;margin-top:8px;}
+.section-divider{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.05);}
+.section-title{font-size:12px;font-weight:600;color:var(--gray);margin-bottom:8px;}
+.upcoming-row{display:flex;gap:8px;align-items:center;padding:6px 0;}
+.upcoming-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.upcoming-title{flex:1;font-size:12px;}
+.upcoming-date{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+
+@media(max-width:600px){
+  .stats{grid-template-columns:repeat(2,1fr);}
+  .notes-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="container" id="app"></div>
+<nav class="bottom-nav" id="nav"></nav>
+
+<script>
+const PRIO=[{key:"urgent",label:"Urgent",color:"#FF3B5C"},{key:"high",label:"High",color:"#FF8C42"},{key:"medium",label:"Medium",color:"#FFCB47"},{key:"low",label:"Low",color:"#3ECFA0"}];
+const CATS=[{key:"work",label:"Work",icon:"💼",color:"#6C8EFF"},{key:"study",label:"Study",icon:"📚",color:"#A78BFA"},{key:"personal",label:"Personal",icon:"🏠",color:"#3ECFA0"},{key:"finance",label:"Finance",icon:"💰",color:"#FFCB47"},{key:"health",label:"Health",icon:"💪",color:"#F472B6"},{key:"other",label:"Other",icon:"📌",color:"#94A3B8"}];
+const COLORS=["#6C8EFF","#A78BFA","#F472B6","#38BDF8","#3ECFA0","#FFCB47","#FF8C42","#FF3B5C"];
+const ST={todo:{l:"To Do",c:"#94A3B8"},progress:{l:"In Progress",c:"#6C8EFF"},done:{l:"Done",c:"#3ECFA0"}};
+const SO=["todo","progress","done"];
+
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fmt=d=>d?new Date(d).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"";
+const fmtF=d=>d?new Date(d).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"";
+const isOv=d=>{if(!d)return false;const t=new Date();t.setHours(0,0,0,0);return new Date(d)<t;};
+const dL=d=>{if(!d)return null;const t=new Date();t.setHours(0,0,0,0);return Math.ceil((new Date(d)-t)/864e5);};
+const catOf=k=>CATS.find(c=>c.key===k)||CATS[5];
+const prioOf=k=>PRIO.find(p=>p.key===k)||PRIO[2];
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+let S={tasks:[],notes:[],tab:"tasks",filter:"all",search:"",calY:new Date().getFullYear(),calM:new Date().getMonth(),selDay:null};
+
+function load(){try{const d=JSON.parse(localStorage.getItem("tm-v6"));if(d){S.tasks=d.t||[];S.notes=d.n||[];}}catch(e){}}
+function save(){try{localStorage.setItem("tm-v6",JSON.stringify({t:S.tasks,n:S.notes}));}catch(e){}}
+
+// ── NAV ──
+function renderNav(){
+  document.getElementById("nav").innerHTML=[
+    {key:"tasks",icon:"📋",label:"Tasks"},
+    {key:"calendar",icon:"📅",label:"Calendar"},
+    {key:"notes",icon:"📝",label:"Notes"},
+  ].map(t=>`<button class="nav-btn ${S.tab===t.key?'active':''}" onclick="setTab('${t.key}')"><span class="nav-icon">${t.icon}</span>${t.label}</button>`).join("");
+}
+
+function render(){
+  const app=document.getElementById("app");
+  const{tasks,tab}=S;
+  const total=tasks.length,done=tasks.filter(t=>t.status==="done").length;
+  const od=tasks.filter(t=>t.status!=="done"&&isOv(t.dueDate)).length;
+  const pct=total>0?Math.round((done/total)*100):0;
+
+  let h=`<div class="header"><div><h1>Task Manager</h1><div class="date">${new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})}</div></div><button class="btn-add" onclick="openForm()">+</button></div>
+  <div class="stats">
+    <div class="card stat"><div class="val" style="color:var(--blue)">${total}</div><div class="lbl">Total</div></div>
+    <div class="card stat"><div class="val" style="color:var(--green)">${done}</div><div class="lbl">Done</div></div>
+    <div class="card stat"><div class="val" style="color:var(--red)">${od}</div><div class="lbl">Overdue</div></div>
+    <div class="card stat"><div class="val" style="color:var(--purple)">${pct}%</div><div class="lbl">Progress</div></div>
+  </div>`;
+
+  if(tab==="tasks")h+=renderTasks();
+  else if(tab==="calendar")h+=renderCalendar();
+  else h+=renderNotes();
+
+  app.innerHTML=h;
+  renderNav();
+}
+
+function renderTasks(){
+  const{tasks,filter,search}=S;
+  let list=[...tasks];
+  if(filter==="todo")list=list.filter(t=>t.status==="todo");
+  if(filter==="progress")list=list.filter(t=>t.status==="progress");
+  if(filter==="done")list=list.filter(t=>t.status==="done");
+  if(filter==="overdue")list=list.filter(t=>t.status!=="done"&&isOv(t.dueDate));
+  if(search.trim()){const q=search.toLowerCase();list=list.filter(t=>t.title.toLowerCase().includes(q));}
+  list.sort((a,b)=>{if(a.status==="done"!==(b.status==="done"))return a.status==="done"?1:-1;const p={urgent:0,high:1,medium:2,low:3};return(p[a.priority]??2)-(p[b.priority]??2);});
+
+  let h=`<input class="search" placeholder="🔍  Search tasks..." value="${esc(search)}" oninput="setSearch(this.value)">
+  <div class="filters">${["all","todo","progress","done","overdue"].map(f=>`<button class="filter-btn ${filter===f?'active':''}" onclick="setFilter('${f}')">${f==='all'?'All':f==='todo'?'To Do':f==='progress'?'In Progress':f==='done'?'Done':'Overdue'}</button>`).join("")}</div>`;
+
+  if(!list.length){h+=`<div class="empty"><div class="icon">🎯</div><div class="msg">No tasks</div></div>`;return h;}
+
+  list.forEach(task=>{
+    const cat=catOf(task.category),prio=prioOf(task.priority),isDone=task.status==="done",ov=!isDone&&isOv(task.dueDate);
+    const st=ST[task.status]||ST.todo,dl=dL(task.dueDate);
+    const dlT=dl===null?"":dl===0?"(today)":dl>0?`(${dl}d)`:`(${Math.abs(dl)}d late)`;
+
+    h+=`<div class="card task-item ${isDone?'is-done':''}" style="border-left-color:${prio.color}">
+      <div class="task-row">
+        <button class="status-btn" style="border-color:${st.c};${isDone?`background:${st.c};color:#080B12`:task.status==='progress'?`background:${st.c}22;color:${st.c}`:''}" onclick="cycle('${task.id}')">${isDone?'✓':task.status==='progress'?'›':''}</button>
+        <div style="flex:1;min-width:0">
+          <div class="task-title ${isDone?'done-text':''}">${esc(task.title)}</div>
+          ${task.description?`<div class="task-desc">${esc(task.description)}</div>`:''}
+          <div class="task-tags">
+            <span class="tag" style="background:${cat.color}12;color:${cat.color}">${cat.icon} ${cat.label}</span>
+            <span class="tag" style="background:${prio.color}12;color:${prio.color}">${prio.label}</span>
+            ${task.dueDate?`<span style="font-size:10px;color:${ov?'var(--red)':'var(--muted)'};font-family:'JetBrains Mono'">📅 ${fmt(task.dueDate)} ${!isDone?dlT:''}</span>`:''}
+            ${task.subtasks?.length?`<span style="font-size:10px;color:var(--muted)">☑ ${task.subtasks.filter(s=>s.done).length}/${task.subtasks.length}</span>`:''}
+          </div>
+        </div>
+        <div class="task-actions">
+          <button onclick="editTask('${task.id}')">✏️</button>
+          <button onclick="delTask('${task.id}')">🗑️</button>
+        </div>
+      </div>
+      ${task.subtasks?.length?`<div class="subtasks">${task.subtasks.map((s,i)=>`<div class="sub-item"><button class="sub-btn" style="border-color:${s.done?'var(--green)':'rgba(255,255,255,0.1)'};${s.done?'background:var(--green)':''}" onclick="toggleSub('${task.id}',${i})">${s.done?'<span style="color:#080B12">✓</span>':''}</button><span class="sub-text ${s.done?'sub-done':''}">${esc(s.text)}</span></div>`).join('')}</div>`:''}
+    </div>`;
+  });
+  return h;
+}
+
+function renderCalendar(){
+  const{calY,calM,selDay,tasks}=S;
+  const first=new Date(calY,calM,1).getDay(),last=new Date(calY,calM+1,0).getDate();
+  const today=new Date();
+  const isT=d=>d&&today.getFullYear()===calY&&today.getMonth()===calM&&today.getDate()===d;
+  const dT=d=>{if(!d)return[];const s=`${calY}-${String(calM+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;return tasks.filter(t=>t.dueDate===s);};
+  const upcoming=tasks.filter(t=>t.status!=="done"&&t.dueDate&&dL(t.dueDate)>=0).sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate)).slice(0,6);
+
+  let h=`<div class="card"><div class="cal-header"><button class="cal-nav" onclick="calPrev()">‹</button><span style="font-size:16px;font-weight:600">${new Date(calY,calM).toLocaleDateString("en-US",{month:"long",year:"numeric"})}</span><button class="cal-nav" onclick="calNext()">›</button></div><div class="cal-grid">`;
+  ["S","M","T","W","T","F","S"].forEach(d=>{h+=`<div class="cal-day-label">${d}</div>`;});
+  for(let i=0;i<first;i++)h+=`<div class="cal-day"></div>`;
+  for(let d=1;d<=last;d++){
+    const dt=dT(d),td=isT(d),sel=selDay===d;
+    h+=`<div class="cal-day ${td?'today':''} ${sel?'selected':''}" onclick="selectDay(${d})"><div class="cal-day-num">${d}</div>${dt.length?`<div class="cal-dots">${dt.slice(0,3).map(t=>`<div class="cal-dot" style="background:${t.status==='done'?'var(--green)':prioOf(t.priority).color}"></div>`).join('')}</div>`:''}</div>`;
+  }
+  h+=`</div>`;
+
+  if(selDay){
+    const dt=dT(selDay),ds=`${calY}-${String(calM+1).padStart(2,"0")}-${String(selDay).padStart(2,"0")}`;
+    h+=`<div class="section-divider"><div class="section-title">${fmtF(ds)}</div>`;
+    if(!dt.length)h+=`<div style="font-size:12px;color:var(--dark)">No tasks</div>`;
+    dt.forEach(t=>{h+=`<div class="upcoming-row"><div class="upcoming-dot" style="background:${prioOf(t.priority).color}"></div><span class="upcoming-title" style="${t.status==='done'?'color:var(--dim);text-decoration:line-through':''}">${esc(t.title)}</span></div>`;});
+    h+=`</div>`;
+  }
+  if(upcoming.length){
+    h+=`<div class="section-divider"><div class="section-title">📌 Upcoming</div>`;
+    upcoming.forEach(t=>{h+=`<div class="upcoming-row"><div class="upcoming-dot" style="background:${prioOf(t.priority).color}"></div><span class="upcoming-title">${esc(t.title)}</span><span class="upcoming-date">${fmt(t.dueDate)}</span></div>`;});
+    h+=`</div>`;
+  }
+  h+=`</div>`;
+  return h;
+}
+
+function renderNotes(){
+  const{notes}=S;
+  let h=`<button class="add-btn" onclick="openNote()">+ New Note</button>`;
+  if(notes.length){
+    h+=`<div class="notes-grid">`;
+    notes.forEach(n=>{
+      h+=`<div class="card note-card" style="border-top-color:${n.color||'var(--blue)'}"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><span class="note-title">${esc(n.title)}</span><div style="display:flex;gap:4px"><button style="background:none;border:none;cursor:pointer;font-size:13px;opacity:0.3" onclick="editNote('${n.id}')">✏️</button><button style="background:none;border:none;cursor:pointer;font-size:13px;opacity:0.3" onclick="delNote('${n.id}')">🗑️</button></div></div><div class="note-content">${esc(n.content)}</div><div class="note-date">${fmt(n.createdAt)}</div></div>`;
+    });
+    h+=`</div>`;
+  }else{h+=`<div class="empty"><div class="icon">📝</div><div class="msg">No notes yet</div></div>`;}
+  return h;
+}
+
+// ── FORM (Bottom Sheet) ──
+function showFormSheet(title,html){
+  const el=document.createElement('div');el.className='form-overlay';el.id='form-overlay';
+  el.onclick=e=>{if(e.target===el)closeFormSheet();};
+  el.innerHTML=`<div class="form-sheet"><div class="form-handle"></div><div class="form-title">${title}</div>${html}</div>`;
+  document.body.appendChild(el);
+}
+function closeFormSheet(){const el=document.getElementById('form-overlay');if(el)el.remove();}
+
+let formData=null;
+
+function openForm(){
+  formData={title:"",description:"",priority:"medium",category:"work",dueDate:"",subtasks:[]};
+  showTaskForm("New Task");
+}
+function editTask(id){const t=S.tasks.find(x=>x.id===id);if(t){formData={...t,subtasks:[...(t.subtasks||[])]};showTaskForm("Edit Task");}}
+
+function showTaskForm(title){
+  const f=formData;
+  let h=`<input id="f-title" placeholder="Task title" value="${esc(f.title)}">
+  <textarea id="f-desc" placeholder="Description (optional)" rows="2" style="margin-top:8px">${esc(f.description)}</textarea>
+  <div class="form-label">Priority</div><div class="prio-btns">
+  ${PRIO.map(p=>`<button class="prio-btn" style="${f.priority===p.key?`border-color:${p.color};background:${p.color}18;color:${p.color}`:''}" onclick="sfPrio('${p.key}')">${p.label}</button>`).join("")}</div>
+  <div class="form-label">Category</div><div class="cat-btns">
+  ${CATS.map(c=>`<button class="cat-btn" style="${f.category===c.key?`border-color:${c.color};background:${c.color}15;color:${c.color}`:''}" onclick="sfCat('${c.key}')">${c.icon} ${c.label}</button>`).join("")}</div>
+  <div class="form-label">Due Date</div><input id="f-due" type="date" value="${f.dueDate}" style="width:180px">
+  <div class="form-label">Subtasks</div><div id="f-subs">
+  ${(f.subtasks||[]).map((s,i)=>`<div class="sub-item" style="margin-bottom:5px"><span style="font-size:12px;color:var(--gray);flex:1">• ${esc(s.text)}</span><button style="background:none;border:none;color:var(--red);cursor:pointer;font-size:12px;opacity:0.5" onclick="dfs(${i})">✕</button></div>`).join("")}</div>
+  <div style="display:flex;gap:6px"><input id="f-newsub" placeholder="Add subtask..." onkeydown="if(event.key==='Enter')afs()"><button style="padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--gray);font-size:12px" onclick="afs()">Add</button></div>
+  <div class="form-actions"><button class="btn-primary" onclick="saveTask()">${f.id?'Update':'Add Task'}</button><button class="btn-cancel" onclick="closeFormSheet()">Cancel</button></div>`;
+  closeFormSheet();
+  showFormSheet(title,h);
+}
+
+function syncF(){if(!formData)return;const t=document.getElementById('f-title'),d=document.getElementById('f-desc'),du=document.getElementById('f-due');if(t)formData.title=t.value;if(d)formData.description=d.value;if(du)formData.dueDate=du.value;}
+function sfPrio(p){syncF();formData.priority=p;showTaskForm(formData.id?"Edit Task":"New Task");}
+function sfCat(c){syncF();formData.category=c;showTaskForm(formData.id?"Edit Task":"New Task");}
+function afs(){syncF();const inp=document.getElementById('f-newsub');if(!inp||!inp.value.trim())return;formData.subtasks.push({text:inp.value.trim(),done:false});showTaskForm(formData.id?"Edit Task":"New Task");}
+function dfs(i){syncF();formData.subtasks.splice(i,1);showTaskForm(formData.id?"Edit Task":"New Task");}
+
+function saveTask(){
+  syncF();if(!formData||!formData.title.trim())return;
+  if(formData.id){S.tasks=S.tasks.map(t=>t.id===formData.id?{...formData}:t);}
+  else{S.tasks.push({...formData,id:uid(),status:"todo",createdAt:new Date().toISOString()});}
+  formData=null;closeFormSheet();save();render();
+}
+
+function delTask(id){S.tasks=S.tasks.filter(x=>x.id!==id);save();render();}
+function cycle(id){S.tasks=S.tasks.map(t=>{if(t.id!==id)return t;const nx=SO[(SO.indexOf(t.status)+1)%3];return{...t,status:nx,completedAt:nx==="done"?new Date().toISOString():null};});save();render();}
+function toggleSub(tid,si){S.tasks=S.tasks.map(t=>{if(t.id!==tid)return t;const subs=[...(t.subtasks||[])];subs[si]={...subs[si],done:!subs[si].done};return{...t,subtasks:subs};});save();render();}
+
+// Notes
+let noteData=null;
+function openNote(){noteData={title:"",content:"",color:"#6C8EFF"};showNoteForm("New Note");}
+function editNote(id){const n=S.notes.find(x=>x.id===id);if(n){noteData={...n};showNoteForm("Edit Note");}}
+
+function showNoteForm(title){
+  const n=noteData;
+  let h=`<input id="n-title" placeholder="Note title" value="${esc(n.title)}">
+  <textarea id="n-content" placeholder="Content..." rows="5" style="margin-top:8px">${esc(n.content)}</textarea>
+  <div class="color-dots">${COLORS.map(c=>`<div class="color-dot ${n.color===c?'active':''}" style="background:${c}" onclick="snc('${c}')"></div>`).join("")}</div>
+  <div class="form-actions"><button class="btn-primary" onclick="saveNote()">${n.id?'Update':'Add Note'}</button><button class="btn-cancel" onclick="closeFormSheet()">Cancel</button></div>`;
+  closeFormSheet();showFormSheet(title,h);
+}
+
+function syncN(){if(!noteData)return;const t=document.getElementById('n-title'),c=document.getElementById('n-content');if(t)noteData.title=t.value;if(c)noteData.content=c.value;}
+function snc(c){syncN();noteData.color=c;showNoteForm(noteData.id?"Edit Note":"New Note");}
+function saveNote(){syncN();if(!noteData||!noteData.title.trim())return;if(noteData.id){S.notes=S.notes.map(n=>n.id===noteData.id?{...noteData}:n);}else{S.notes.push({...noteData,id:uid(),createdAt:new Date().toISOString()});}noteData=null;closeFormSheet();save();render();}
+function delNote(id){S.notes=S.notes.filter(x=>x.id!==id);save();render();}
+
+// Nav & misc
+function setTab(t){S.tab=t;S.selDay=null;render();}
+function setFilter(f){S.filter=f;render();}
+function setSearch(v){S.search=v;render();}
+function calPrev(){S.calM--;if(S.calM<0){S.calM=11;S.calY--;}S.selDay=null;render();}
+function calNext(){S.calM++;if(S.calM>11){S.calM=0;S.calY++;}S.selDay=null;render();}
+function selectDay(d){S.selDay=S.selDay===d?null:d;render();}
+
+load();render();
+</script>
+</body>
+</html>
